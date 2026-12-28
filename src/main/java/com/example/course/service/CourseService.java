@@ -9,7 +9,10 @@ import com.example.course.dto.CourseUpdateRequest;
 import com.example.course.exception.NotFoundException;
 import com.example.course.repository.CourseRepository;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +23,7 @@ public class CourseService {
     private final CourseRepository courseRepository;
     private final RatingClient ratingClient;
     private final ReviewClient reviewClient;
+    private final ThreadPoolTaskExecutor clientExecutor;
 
     @Transactional(readOnly = true)
     public List<CourseSummaryResponse> getCourses() {
@@ -31,9 +35,16 @@ public class CourseService {
     // 바깥 서버를 기다리는 동안 DB 연결을 붙잡지 않으려고 @Transactional 을 붙이지 않았습니다.
     public CourseResponse getCourse(Long courseId) {
         Course course = findCourse(courseId);
-        Double rating = ratingClient.getRating(courseId);
-        String reviewSummary = reviewClient.getSummary(courseId);
-        return CourseResponse.of(course, rating, reviewSummary);
+        // 두 서버에 함께 묻습니다. 평점이 실패하면 null 로 채웁니다.
+        CompletableFuture<Double> rating = CompletableFuture
+                .supplyAsync(() -> ratingClient.getRating(courseId), clientExecutor)
+                .exceptionally(e -> null);
+        // 후기는 1.5초까지만 기다리고, 늦거나 실패하면 null 로 채웁니다.
+        CompletableFuture<String> reviewSummary = CompletableFuture
+                .supplyAsync(() -> reviewClient.getSummary(courseId), clientExecutor)
+                .completeOnTimeout(null, 1500, TimeUnit.MILLISECONDS)
+                .exceptionally(e -> null);
+        return rating.thenCombine(reviewSummary, (r, s) -> CourseResponse.of(course, r, s)).join();
     }
 
     @Transactional

@@ -32,6 +32,16 @@ public class AsyncConfig implements AsyncConfigurer {
         return executor;
     }
 
+    // 바깥 서버에 묻는 일만 맡는 실행기입니다. 알림이 밀려도 조회가 기다리지 않게 따로 둡니다.
+    @Bean
+    public ThreadPoolTaskExecutor clientExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(10);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("client-");
+        return executor;
+    }
+
     // 반환 타입이 void 인 @Async 메서드에서 예외가 나면 스프링이 이 처리기를 부릅니다.
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
