@@ -3,6 +3,7 @@ package com.example.course.notice;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +16,9 @@ public class NoticeSender {
     private final Map<String, Integer> attempts = new ConcurrentHashMap<>();
 
     // 부른 쪽은 기다리지 않습니다. 알림은 noticeExecutor 의 스레드가 보냅니다.
+    // 메일 서버가 바쁘다는 예외가 나면 0.5초, 1초를 기다렸다가 최대 두 번 더 보냅니다.
     @Async("noticeExecutor")
+    @Retryable(includes = NoticeServerBusyException.class, maxRetries = 2, delay = 500, multiplier = 2)
     public void send(String to, String title) {
         int attempt = attempts.merge(to, 1, Integer::sum);
         log.info("[알림] 보내기 시작 to={} ({}번째 시도)", to, attempt);
