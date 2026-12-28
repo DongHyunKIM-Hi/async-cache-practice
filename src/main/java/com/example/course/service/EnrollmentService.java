@@ -9,6 +9,7 @@ import com.example.course.exception.NotFoundException;
 import com.example.course.repository.CourseRepository;
 import com.example.course.repository.EnrollmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +22,9 @@ public class EnrollmentService {
     private final EnrollmentRepository enrollmentRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    // 신청 인원이 바뀌므로 기억해 둔 상세를 지웁니다.
     @Transactional
+    @CacheEvict(value = "course", key = "#courseId")
     public EnrollResponse enroll(Long courseId, EnrollRequest request) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("강좌를 찾을 수 없습니다: " + courseId));
