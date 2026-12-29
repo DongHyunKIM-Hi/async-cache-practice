@@ -6,7 +6,7 @@
 
 | 브랜치·태그 | 들어 있는 것 |
 | --- | --- |
-| `main` | 시작 코드(Stage 0). 강좌 목록·상세·제목 바꾸기·신청 API, 실습용 강좌 세 개, k6 파일 |
+| `main` | 시작 코드(Stage 0). 강좌 목록·상세·제목 바꾸기·신청 API, 실습용 강좌 세 개 |
 | `answer-stage-1` … `answer-stage-7` | 각 단계를 끝낸 정답 코드 |
 | `answer-stage-8` | 선택 단계까지 끝낸 정답 코드 |
 | `answer` | 마지막 단계까지 끝낸 코드. 커밋 하나가 단계 하나입니다 |
@@ -42,11 +42,4 @@ Stage 5부터는 Redis가 필요합니다.
 
 ```shell
 docker run -d --name course-redis -p 6379:6379 redis:7.4
-```
-
-부하 테스트는 앱을 켠 뒤 프로젝트 폴더에서 실행합니다.
-
-```shell
-docker compose -f load/compose.yaml run --rm k6 run detail.js   # 10명이 10초 동안 상세 보기
-docker compose -f load/compose.yaml run --rm k6 run enroll.js   # 50명이 한꺼번에 신청
 ```
